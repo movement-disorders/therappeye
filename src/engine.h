@@ -2,11 +2,10 @@
 #define ENGINE_H
 
 #include <SFML/Graphics.hpp>
-#include <SFML/System.hpp>
-#include <SFML/Window.hpp>
-#include <SFML/Audio.hpp>
-#include <SFML/Network.hpp>
 
+#include <cstddef>
+#include <memory>
+#include <random>
 #include <vector>
 
 #include "slide.h"
@@ -14,34 +13,35 @@
 class Engine
 {
 private:
-	//Variables
-	sf::RenderWindow *window;
-	sf::VideoMode videoMode;
-	sf::Event sfEvent;
+    //Variables
+    sf::RenderWindow window;
+    sf::Clock frameClock;
+    std::mt19937 rng;
 
-	std::vector<Slide*> slides;
-	unsigned short currentSlide = 0;
+    std::vector<std::unique_ptr<Slide>> slides;
+    std::size_t currentSlide = 0;
 
-	//Initialization
-	void initVariables();
-	void initWindow();
+    //Initialization
+    void initSlides();
+    void initWindow();
+
+    void enterCurrentSlide();
 
 public:
-	//Constructors/Destructors
-	Engine();
-	virtual ~Engine();
+    //Constructors/Destructors
+    Engine();
 
-	//Accessors
-	const bool running() const;
+    //Accessors
+    bool running() const;
 
-	//Update
-	void updateSFMLEvents();
-	void update();
+    //Update
+    void updateSFMLEvents();
+    void update();
 
-	void nextSlide();
+    void nextSlide();
 
-	//Render
-	void render();
+    //Render
+    void render();
 
 };
 

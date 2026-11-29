@@ -1,88 +1,83 @@
 #include "engine.h"
-#include "slide.h"
 
-void Engine::initVariables()
+#include <algorithm>
+
+void Engine::initSlides()
 {
-    this->window = nullptr;
-    this->sfEvent = sf::Event();
-    this->slides.push_back(new RandomSpotAnimationSlide());
-    this->slides.push_back(new SideToSideCircleAnimationSlide());
-    this->slides.push_back(new RandomSpotWithLineAnimationSlide());
-    this->slides.push_back(new CountTilesAnimationSlide());
+    this->slides.push_back(std::make_unique<RandomSpotAnimationSlide>());
+    this->slides.push_back(std::make_unique<SideToSideCircleAnimationSlide>());
+    this->slides.push_back(std::make_unique<RandomSpotWithLineAnimationSlide>());
+    this->slides.push_back(std::make_unique<CountTilesAnimationSlide>());
 }
 
 void Engine::initWindow()
 {
-    this->videoMode = sf::VideoMode::getDesktopMode();
-
-    this->window = new sf::RenderWindow(this->videoMode, "Eye Therapy", sf::Style::Fullscreen);
-    this->window->setFramerateLimit(60);
+    this->window.create(sf::VideoMode::getDesktopMode(), "Eye Therapy", sf::Style::Fullscreen);
+    this->window.setFramerateLimit(60);
 }
 
-Engine::Engine()
+Engine::Engine() : rng(std::random_device{}())
 {
-    this->initVariables();
+    this->initSlides();
     this->initWindow();
-    this->slides[currentSlide]->setup(this->window);
+    this->enterCurrentSlide();
 }
 
-Engine::~Engine()
+bool Engine::running() const
 {
-    for (auto slide : this->slides) {
-        delete slide;
-    }
-    delete this->window;
+    return this->window.isOpen();
 }
 
-const bool Engine::running() const
+void Engine::enterCurrentSlide()
 {
-    return this->window->isOpen();
+    this->slides[this->currentSlide]->enter(sf::Vector2f(this->window.getSize()), this->rng);
 }
 
 void Engine::updateSFMLEvents()
 {
-    while (this->window->pollEvent(this->sfEvent)) {
-            switch (this->sfEvent.type)
-            {
-            case sf::Event::KeyPressed:
-                if (this->sfEvent.key.code == sf::Keyboard::Q)
-                    this->window->close();
-                if (this->sfEvent.key.code == sf::Keyboard::N)
-                    this->nextSlide();
-                break;
-            case sf::Event::Closed:
-                this->window->close();
-                break;
-            default:
-                break;
+    sf::Event event;
+    while (this->window.pollEvent(event)) {
+        switch (event.type)
+        {
+        case sf::Event::KeyPressed:
+            if (event.key.code == sf::Keyboard::Q) {
+                this->window.close();
+                continue;
             }
+            if (event.key.code == sf::Keyboard::N) {
+                this->nextSlide();
+                continue;
+            }
+            break;
+        case sf::Event::Closed:
+            this->window.close();
+            continue;
+        default:
+            break;
         }
+
+        this->slides[this->currentSlide]->handleEvent(event);
+    }
 }
 
 void Engine::update()
 {
     this->updateSFMLEvents();
+
+    // NOTE: a stalled frame (window dragged, machine suspended) must not turn into one huge step.
+    float dt = std::min(this->frameClock.restart().asSeconds(), 0.1f);
+    this->slides[this->currentSlide]->update(dt);
 }
 
 void Engine::nextSlide()
 {
-    this->currentSlide++;
-    if (this->currentSlide >= this->slides.size()) {
-        this->currentSlide = 0;
-    }
-    this->slides[this->currentSlide]->setup(this->window);
+    this->currentSlide = (this->currentSlide + 1) % this->slides.size();
+    this->enterCurrentSlide();
 }
 
 void Engine::render()
 {
-    this->window->clear();
-    
-    // Current slide rendering happens here (performAction).
-    // Each slide has a reference to the window, so it can render itself.
-    // TODO: put in place a better way to deal with multiple references
-    // to the window at closing time. Ditching raw pointers for `shared_ptr` might a way.
-    this->slides[currentSlide]->performAction();
-    //
-    
-    this->window->display();
+    this->window.clear();
+    this->slides[this->currentSlide]->draw(this->window);
+    this->window.display();
 }

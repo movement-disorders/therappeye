@@ -1,56 +1,39 @@
-#ifndef PRESENTATION_H
-#define PRESENTATION_H
+#ifndef SLIDE_H
+#define SLIDE_H
 
 #include <SFML/Graphics.hpp>
-#include <SFML/System.hpp>
-#include <SFML/Window.hpp>
-#include <SFML/Audio.hpp>
-#include <SFML/Network.hpp>
 
-#include <chrono>
+#include <random>
 #include <vector>
-#include <ctime>
 
 class Slide {
 public:
-    
-    sf::RenderWindow* window;
-    
-    Slide() {}
-    virtual ~Slide() {}
+    virtual ~Slide() = default;
 
-    virtual void setup(sf::RenderWindow* window) = 0;
-    virtual void performAction() = 0;
+    // Called every time the slide becomes the active one.
+    void enter(sf::Vector2f screenSize, std::mt19937& rng) {
+        this->screen = screenSize;
+        this->rng = &rng;
+        this->onEnter();
+    }
+
+    // Mouse coordinates in events are window pixels, which match what draw() uses.
+    virtual void handleEvent(const sf::Event&) {}
+    virtual void update(float dt) = 0;
+    virtual void draw(sf::RenderTarget& target) const = 0;
 
 protected:
-    
-    sf::Vector2f getRandomPosition(float radius) {
-        auto window = this->window;
-        float windowWidth = window->getSize().x;
-        float windowHeight = window->getSize().y;
+    sf::Vector2f screen;
+    std::mt19937* rng = nullptr;
 
-        return sf::Vector2f(rand() % static_cast<int>(windowWidth - 2 * radius) + radius,
-                            rand() % static_cast<int>(windowHeight - 2 * radius) + radius);
-    }
+    // Slides are re-entered when cycling, so this must reset every piece of state.
+    virtual void onEnter() = 0;
 
-    sf::Vector2f handleWallCollisions(sf::Vector2f position, float radius) {
-        float windowWidth = window->getSize().x;
-        float windowHeight = window->getSize().y;
+    // Sizes and speeds are authored for a 1080px-high screen.
+    float scaled(float value) const { return value * this->screen.y / 1080.f; }
 
-        if (position.x + radius > windowWidth) {
-            position.x = windowWidth - radius;
-        } else if (position.x - radius < 0) {
-            position.x = radius;
-        }
-        
-        if (position.y + radius > windowHeight) {
-            position.y = windowHeight - radius;
-        } else if (position.y - radius < 0) {
-            position.y = radius;
-        }
-
-        return position;
-    }
+    // A random centre that keeps a circle of the given radius fully on screen.
+    sf::Vector2f randomCentre(float radius);
 };
 
 /**
@@ -58,62 +41,49 @@ protected:
  */
 
 class RandomSpotAnimationSlide : public Slide {
+public:
+    void update(float dt) override;
+    void draw(sf::RenderTarget& target) const override;
+
+    sf::FloatRect targetBounds() const { return this->circle.getGlobalBounds(); }
+
+protected:
+    void onEnter() override;
+
 private:
     sf::CircleShape circle;
-    float radius = 25.f;
-
-    float frameTime = 1.0f;
-    float accumulator = 0.0f;
-    std::chrono::_V2::system_clock::time_point currentTime = std::chrono::high_resolution_clock::now();
-    
-public:
-    RandomSpotAnimationSlide() : Slide() {}
-    ~RandomSpotAnimationSlide() {}
-
-    void setup(sf::RenderWindow* window) override;
-
-    void performAction() override ;
+    float jumpInterval = 1.f;
+    float sinceJump = 0.f;
 };
 
 class SideToSideCircleAnimationSlide : public Slide {
+public:
+    void update(float dt) override;
+    void draw(sf::RenderTarget& target) const override;
+
+    sf::FloatRect targetBounds() const { return this->circle.getGlobalBounds(); }
+
+protected:
+    void onEnter() override;
+
 private:
     sf::CircleShape circle;
-    float radius = 25.f;
-    float speed = 12.f;
-    float currentX = 0.f;
-
-public:
-    SideToSideCircleAnimationSlide() : Slide() {}
-    ~SideToSideCircleAnimationSlide() {}
-
-    void setup(sf::RenderWindow* window) override;
-
-    void performAction() override ;
+    float velocity = 0.f;
 };
 
-class RandomSpotWithLineAnimationSlide : public Slide {
-private:
-    sf::CircleShape circle;
-    sf::RectangleShape line;
-    float radius = 25.f;
-
-    float shapeFrameTime = 1.0f;
-    float shapeAccumulator = 0.0f;
-    sf::Clock shapeClock = sf::Clock();
-
-    float lineFrameTime = 0.01f;
-    sf::Clock lineClock = sf::Clock();
-
-    float lineSpeed = 500.f;
-    float lineCurrentX = 0.f;
-    
+class RandomSpotWithLineAnimationSlide : public RandomSpotAnimationSlide {
 public:
-    RandomSpotWithLineAnimationSlide() : Slide() {}
-    ~RandomSpotWithLineAnimationSlide() {}
+    void update(float dt) override;
+    void draw(sf::RenderTarget& target) const override;
 
-    void setup(sf::RenderWindow* window) override;
+    sf::FloatRect lineBounds() const { return this->line.getGlobalBounds(); }
 
-    void performAction() override ;
+protected:
+    void onEnter() override;
+
+private:
+    sf::RectangleShape line;
+    float lineVelocity = 0.f;
 };
 
 //
@@ -121,32 +91,23 @@ public:
 // Please check it out at https://www.youtube.com/playlist?list=PL6xSOsbVA1eb_QqMTTcql_3PdOiE928up
 //
 class CountTilesAnimationSlide : public Slide {
+public:
+    void handleEvent(const sf::Event& event) override;
+    void update(float dt) override;
+    void draw(sf::RenderTarget& target) const override;
+
+    const std::vector<sf::RectangleShape>& activeTiles() const { return this->tiles; }
+
+protected:
+    void onEnter() override;
+
 private:
-
-    sf::Vector2i mousePosWindow;
-    sf::Vector2f mousePosView;
-    // Logic
-    float tileSpawnTimer;
-    float tileSpawnTimerMax;
-    unsigned int maxTiles;
-    bool mouseHeld;
-
     std::vector<sf::RectangleShape> tiles;
-    sf::RectangleShape tile;
+    float spawnInterval = 10.f / 60.f;
+    float sinceSpawn = 0.f;
+    std::size_t maxTiles = 10;
 
     void spawnTile();
-    void updateTiles();
-    void renderTiles();
-
-    void updateMousePositions();
-
-public:
-    CountTilesAnimationSlide() : Slide() {}
-    ~CountTilesAnimationSlide() {}
-
-    void setup(sf::RenderWindow* window) override;
-
-    void performAction() override ;
 };
 
 #endif
