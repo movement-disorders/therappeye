@@ -11,14 +11,14 @@
             "name": "Run therappeye",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/sfml-app",
+            "program": "${workspaceFolder}/build/therappeye",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [],
             "externalConsole": false,
             "MIMode": "gdb",
-            "preLaunchTask": "build active file",
+            "preLaunchTask": "build therappeye",
             "setupCommands": [
                 {
                     "description": "Enable pretty-printing for gdb",

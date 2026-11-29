@@ -37,57 +37,49 @@ Here are some general exercises that we may cover:
 
 ## Usage
 
-To use this engine, simply compile and run the `main.cpp` file located in the `src` directory.
+Build the project (see below) and run `./build/therappeye`. It opens full screen.
 
 > Once running, press the 'N' key to cycle through the slides, or the 'Q' to quit the app.
 
-## Compiling for MacOS with provided Makefiles
-
-If you are using MacOs along with having installed the `frameworks` for `SFML` (as suggested by their website):
-
-* open a terminal.
-* `cd` into `therappeye` folder.
-* run command `make therappeye -f makeMac.mk`. The `-f` argument tells `make` which `makefile` to use.
-* for now (08/09/2023) some warnings will be generated but program will compile.
-* run command `./therappeye` to start program.
-
-If you would like to clean the directory (remove object files, debug symbols), use command `make clean -f makeMac.mk` in the `therappeye` folder.
-
-If you would like to remove the executable, use the command `rm -f therappeye` in the `therappeye` folder.
-
-## Compiling for a Unix/Linux based platform with Provided Makefiles
-
-If you are using a Unix/Linux based platform, which includes `Windows Subset for Linux (WSL)` on Windows and VSCode's integrated `bash` terminal. And have installed the `libraries` for `SFML`, do the following:
-
-* open a terminal.
-* `cd` into `therappeye` folder.
-* run command `make therappeye -f makeUnix.mk`. The `-f` argument tells `make` which `makefile` to use.
-* for now (08/09/2023) some warnings will be generated but program will compile.
-* run command `./therappeye` to start program.
-
-If you would like to clean the directory (remove object files, debug symbols), use command `make clean -f makeUnix.mk` in the `therappeye` folder.
-
-If you would like to remove the executable, use the command `rm -f therappeye` in the `therappeye` folder.
-
 ## Prerequisites
 
-In Linux, make sure you have:
+* A C++17 compiler.
+* CMake 3.16 or newer.
+* SFML 2.5 or 2.6. The code uses the SFML 2 API, so SFML 3 is not supported and CMake will refuse it.
 
 Ubuntu, Debian:
 
-* `sudo apt-get install libsfml-dev`
+* `sudo apt-get install cmake libsfml-dev`
+
+macOS with Homebrew (the `sfml` formula is SFML 3, so the versioned one is needed):
+
+* `brew install cmake sfml@2`
 
 > **Devcontainer:** the development container image takes care of `libsfml-dev` library installation. If you choose such dev scenario, the prereq will be satisfied already.
 
-## How to run
+## Building
 
-* Clone
-* Prerequisites
-* (linux) `g++ src/main.cpp src/engine.cpp src/slide.cpp -o therappeye -lsfml-graphics -lsfml-window -lsfml-system`. Then `./therappeye`
+The commands are the same on Linux (including `Windows Subsystem for Linux (WSL)`) and macOS. Only Linux is built automatically on pull requests, so the macOS steps are less exercised:
+
+* open a terminal.
+* `cd` into `therappeye` folder.
+* run command `cmake -S . -B build` to configure. On macOS with Homebrew, add `-DSFML_DIR="$(brew --prefix sfml@2)/lib/cmake/SFML"` so CMake finds SFML 2.
+* run command `cmake --build build` to compile.
+* run command `./build/therappeye` to start program.
+
+Everything generated lives in the `build` folder. To clean, remove it with `rm -rf build`.
+
+> In VS Code, the default build task and the `Run therappeye` launch configuration do the same.
 
 > For CUDA-LAB: `nvcc src/main.cu -o cuda-therappeye  -lsfml-graphics -lsfml-window -lsfml-system`. Then `./cuda-therappeye`
 
-Once running, press letter `n` from the keyboard to move to 'n'ext scene (exercise). Once you reach the end, press `q`  to 'quit' and terminate the program.
+## Tests
+
+The slides are tested without opening a window, so no display is needed:
+
+* `cd build && ctest --output-on-failure`
+
+The same build and tests run on every pull request (see `.github/workflows/build.yml`).
 
 ## Contributing
 
