@@ -6,16 +6,17 @@ Eye, vision and coordination exercises.
 
 ## Latest Update
 
-the original idea was to get the environment to run a Presentation -> Scenes -> Slides scheme.
+The slides were reworked. The engine now owns the window, keeps the time and passes the input on to the slide being shown, and every slide starts over each time you reach it. Each one shows its name, what to do and its keys on screen.
 
-Looking into the video-series (see "source playlist") we realized there was an opportunity for a new slide sligthly
-based on the series-proposed game.
+The tile game, slightly based on the one proposed in the video-series (see "source playlist"), is finished: green tiles are picked with a mouse click or by moving the pointer over them, magenta ones are left alone, and the pace follows the player. Two exercises are new: pursuit paths and paced jumps. See [Slides](#slides).
 
-In a future version, tracking users eyes with CV, be it up close from a wereable glass or VR device would be great. First release will base on a mouse click, discrete or element-over.
+The project now builds with CMake, which replaces the Makefiles, and the slides have tests that run on every pull request. See [Building](#building) and [Tests](#tests).
+
+In a future version, tracking users eyes with CV, be it up close from a wearable glass or VR device would be great.
 
 > source playlist by Suraj Sharma (https://www.youtube.com/@SurajSharmaFourKnob) available at https://www.youtube.com/playlist?list=PL6xSOsbVA1eb_QqMTTcql_3PdOiE928up
 
-We're ditching the `presentation->scene->slide` infrastructure in favor of integrating an `slide` slice, basing the main loop on what's proposed in the series.
+Before that, the original `presentation->scene->slide` infrastructure was dropped in favor of a single `slide` slice, basing the main loop on what's proposed in the series.
 
 
 ## The Story
@@ -37,57 +38,66 @@ Here are some general exercises that we may cover:
 
 ## Usage
 
-To use this engine, simply compile and run the `main.cpp` file located in the `src` directory.
+Build the project (see below) and run `./build/therappeye`. It opens full screen.
 
 > Once running, press the 'N' key to cycle through the slides, or the 'Q' to quit the app.
 
-## Compiling for MacOS with provided Makefiles
+Each slide shows its name, what to do and the keys it reacts to in small grey text. No font is bundled: the first one found among the usual system locations (DejaVu Sans or Liberation Sans on Linux, Arial or Helvetica on macOS) is used. If none is found the exercises still run, without text. To pick a font yourself, set `THERAPPEYE_FONT` to the path of a `.ttf` file, e.g. `THERAPPEYE_FONT=/path/to/font.ttf ./build/therappeye`.
 
-If you are using MacOs along with having installed the `frameworks` for `SFML` (as suggested by their website):
+## Slides
 
-* open a terminal.
-* `cd` into `therappeye` folder.
-* run command `make therappeye -f makeMac.mk`. The `-f` argument tells `make` which `makefile` to use.
-* for now (08/09/2023) some warnings will be generated but program will compile.
-* run command `./therappeye` to start program.
+| # | Slide | What to do | Keys |
+|---|-------|------------|------|
+| 1 | Random spot | Look at the dot each time it jumps, once a second. | |
+| 2 | Side to side | Follow the dot as it sweeps left and right. | |
+| 3 | Random spot with line | Same as the first one, while a vertical line sweeps across the screen. | |
+| 4 | Tiles | Pick the green tiles before they reach the bottom and leave the magenta ones alone. | `H` switches between picking with a click and picking by moving the pointer over a tile. |
+| 5 | Pursuit paths | Follow the dot up and down, along a diagonal, around a circle or around a figure of eight. On the two straight paths it slows down at each end instead of bouncing. | `Space` changes the path. `Up` and `Down` make it faster or slower (one lap every 4 to 16 seconds). |
+| 6 | Paced jumps | Two fixed dots take turns being filled. Look at the filled one. The time between jumps varies, so the next jump cannot be anticipated. | `R` switches between random and steady timing. `Space` switches between side by side and one above the other. `Up` and `Down` change the tempo (20 to 120 jumps per minute, which is the average when the timing is random). |
 
-If you would like to clean the directory (remove object files, debug symbols), use command `make clean -f makeMac.mk` in the `therappeye` folder.
+The tiles slide keeps count of hits, missed green tiles and wrong (magenta) picks, and adjusts to the player: three hits in a row raise the level, which makes tiles fall faster and appear more often, and a missed green tile or a wrong pick lowers it.
 
-If you would like to remove the executable, use the command `rm -f therappeye` in the `therappeye` folder.
-
-## Compiling for a Unix/Linux based platform with Provided Makefiles
-
-If you are using a Unix/Linux based platform, which includes `Windows Subset for Linux (WSL)` on Windows and VSCode's integrated `bash` terminal. And have installed the `libraries` for `SFML`, do the following:
-
-* open a terminal.
-* `cd` into `therappeye` folder.
-* run command `make therappeye -f makeUnix.mk`. The `-f` argument tells `make` which `makefile` to use.
-* for now (08/09/2023) some warnings will be generated but program will compile.
-* run command `./therappeye` to start program.
-
-If you would like to clean the directory (remove object files, debug symbols), use command `make clean -f makeUnix.mk` in the `therappeye` folder.
-
-If you would like to remove the executable, use the command `rm -f therappeye` in the `therappeye` folder.
+Every slide starts over, with its options back to the defaults, each time you reach it. The slide being shown also starts over if the window changes size. GNOME with fractional scaling does that once, with a flicker, a few seconds after the app opens, when it switches the screen to its own resolution.
 
 ## Prerequisites
 
-In Linux, make sure you have:
+* A C++17 compiler.
+* CMake 3.16 or newer.
+* SFML 2.5 or 2.6. The code uses the SFML 2 API, so SFML 3 is not supported and CMake will refuse it.
 
 Ubuntu, Debian:
 
-* `sudo apt-get install libsfml-dev`
+* `sudo apt-get install build-essential cmake libsfml-dev`
+
+macOS with Homebrew (the `sfml` formula is SFML 3, so the versioned one is needed):
+
+* `brew install cmake sfml@2`
 
 > **Devcontainer:** the development container image takes care of `libsfml-dev` library installation. If you choose such dev scenario, the prereq will be satisfied already.
 
-## How to run
+## Building
 
-* Clone
-* Prerequisites
-* (linux) `g++ src/main.cpp src/engine.cpp src/slide.cpp -o therappeye -lsfml-graphics -lsfml-window -lsfml-system`. Then `./therappeye`
+The commands are the same on Linux (including `Windows Subsystem for Linux (WSL)`) and macOS. Only Linux is built automatically on pull requests, so the macOS steps are less exercised:
+
+* open a terminal.
+* `cd` into `therappeye` folder.
+* run command `cmake -S . -B build` to configure. On macOS with Homebrew, add `-DSFML_DIR="$(brew --prefix sfml@2)/lib/cmake/SFML"` so CMake finds SFML 2.
+* run command `cmake --build build` to compile.
+* run command `./build/therappeye` to start program.
+
+Everything generated lives in the `build` folder. To clean, remove it with `rm -rf build`.
+
+> In VS Code, the `build therappeye` task and the `Run therappeye` launch configuration do the same. `Run Build Task` asks which task to run, because the CUDA-LAB one is also marked as a default build task.
 
 > For CUDA-LAB: `nvcc src/main.cu -o cuda-therappeye  -lsfml-graphics -lsfml-window -lsfml-system`. Then `./cuda-therappeye`
 
-Once running, press letter `n` from the keyboard to move to 'n'ext scene (exercise). Once you reach the end, press `q`  to 'quit' and terminate the program.
+## Tests
+
+The slides are tested without opening a window, so no display is needed:
+
+* `cd build && ctest --output-on-failure`
+
+The same build and tests run on every pull request (see `.github/workflows/build.yml`).
 
 ## Contributing
 
