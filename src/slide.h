@@ -4,6 +4,7 @@
 #include <SFML/Graphics.hpp>
 
 #include <random>
+#include <string>
 #include <vector>
 
 class Slide {
@@ -16,6 +17,12 @@ public:
         this->rng = &rng;
         this->onEnter();
     }
+
+    // Text shown by the engine, so slides need neither a font nor a display.
+    // Keep it ASCII: the name and what to do, the keys the slide reacts to, and live values such as a score.
+    virtual std::string title() const = 0;
+    virtual std::string controls() const { return ""; }
+    virtual std::string status() const { return ""; }
 
     // Mouse coordinates in events are window pixels, which match what draw() uses.
     virtual void handleEvent(const sf::Event&) {}
@@ -42,6 +49,7 @@ protected:
 
 class RandomSpotAnimationSlide : public Slide {
 public:
+    std::string title() const override { return "Random spot: look at the dot each time it jumps"; }
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;
 
@@ -58,6 +66,7 @@ private:
 
 class SideToSideCircleAnimationSlide : public Slide {
 public:
+    std::string title() const override { return "Side to side: follow the dot with your eyes"; }
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;
 
@@ -73,6 +82,7 @@ private:
 
 class RandomSpotWithLineAnimationSlide : public RandomSpotAnimationSlide {
 public:
+    std::string title() const override { return "Random spot with line: look at the dot each time it jumps while the line sweeps"; }
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;
 
@@ -92,6 +102,7 @@ private:
 //
 class CountTilesAnimationSlide : public Slide {
 public:
+    std::string title() const override { return "Tiles: click the falling tiles"; }
     void handleEvent(const sf::Event& event) override;
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;

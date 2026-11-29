@@ -1,6 +1,28 @@
 #include "engine.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+
+namespace {
+
+// No font is bundled, so one that ships with the operating system is used.
+const char* const FONT_CANDIDATES[] = {
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/Library/Fonts/Arial.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+};
+
+}
 
 void Engine::initSlides()
 {
@@ -14,12 +36,34 @@ void Engine::initWindow()
 {
     this->window.create(sf::VideoMode::getDesktopMode(), "Eye Therapy", sf::Style::Fullscreen);
     this->window.setFramerateLimit(60);
+    // NOTE: a held key must not cycle slides or flip a slide option on every repeat.
+    this->window.setKeyRepeatEnabled(false);
+}
+
+void Engine::initFont()
+{
+    std::vector<std::string> candidates;
+    if (const char* chosen = std::getenv("THERAPPEYE_FONT"))
+        candidates.push_back(chosen);
+    candidates.insert(candidates.end(), std::begin(FONT_CANDIDATES), std::end(FONT_CANDIDATES));
+
+    for (const auto& path : candidates) {
+        std::error_code ignored;
+        if (std::filesystem::is_regular_file(path, ignored) && this->font.loadFromFile(path)) {
+            this->fontLoaded = true;
+            return;
+        }
+    }
+
+    std::cerr << "No usable font found, so on-screen text is disabled. "
+                 "Set THERAPPEYE_FONT to the path of a .ttf file to enable it." << std::endl;
 }
 
 Engine::Engine() : rng(std::random_device{}())
 {
     this->initSlides();
     this->initWindow();
+    this->initFont();
     this->enterCurrentSlide();
 }
 
@@ -75,9 +119,47 @@ void Engine::nextSlide()
     this->enterCurrentSlide();
 }
 
+void Engine::renderText(const std::string& text, float x, float y)
+{
+    float unit = this->window.getSize().y / 1080.f;
+    unsigned int size = static_cast<unsigned int>(std::max(12.f, std::round(22.f * unit)));
+
+    sf::Text line(text, this->font, size);
+    line.setFillColor(sf::Color(150, 150, 150));
+    line.setPosition(std::round(x), std::round(y));
+    this->window.draw(line);
+}
+
+void Engine::renderHud()
+{
+    if (!this->fontLoaded)
+        return;
+
+    const Slide& slide = *this->slides[this->currentSlide];
+    float unit = this->window.getSize().y / 1080.f;
+    float margin = 16.f * unit;
+    float lineHeight = 32.f * unit;
+
+    std::string heading = std::to_string(this->currentSlide + 1) + "/" + std::to_string(this->slides.size())
+                        + "  " + slide.title();
+    this->renderText(heading, margin, margin);
+
+    std::string status = slide.status();
+    if (!status.empty())
+        this->renderText(status, margin, margin + lineHeight);
+
+    std::string keys = slide.controls();
+    if (!keys.empty())
+        keys += "   ";
+    keys += "N: next   Q: quit";
+    this->renderText(keys, margin, this->window.getSize().y - margin - lineHeight);
+}
+
 void Engine::render()
 {
     this->window.clear();
+    // NOTE: text goes first so that the exercise is always drawn on top of it.
+    this->renderHud();
     this->slides[this->currentSlide]->draw(this->window);
     this->window.display();
 }

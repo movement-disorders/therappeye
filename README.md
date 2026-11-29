@@ -41,6 +41,8 @@ Build the project (see below) and run `./build/therappeye`. It opens full screen
 
 > Once running, press the 'N' key to cycle through the slides, or the 'Q' to quit the app.
 
+Each slide shows its name, what to do and the keys it reacts to in small grey text. No font is bundled: the first one found among the usual system locations (DejaVu Sans or Liberation Sans on Linux, Arial or Helvetica on macOS) is used. If none is found the exercises still run, without text. To pick a font yourself, set `THERAPPEYE_FONT` to the path of a `.ttf` file, e.g. `THERAPPEYE_FONT=/path/to/font.ttf ./build/therappeye`.
+
 ## Prerequisites
 
 * A C++17 compiler.

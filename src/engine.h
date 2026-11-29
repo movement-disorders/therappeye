@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <memory>
 #include <random>
+#include <string>
 #include <vector>
 
 #include "slide.h"
@@ -17,6 +18,8 @@ private:
     sf::RenderWindow window;
     sf::Clock frameClock;
     std::mt19937 rng;
+    sf::Font font;
+    bool fontLoaded = false;
 
     std::vector<std::unique_ptr<Slide>> slides;
     std::size_t currentSlide = 0;
@@ -24,8 +27,11 @@ private:
     //Initialization
     void initSlides();
     void initWindow();
+    void initFont();
 
     void enterCurrentSlide();
+    void renderText(const std::string& text, float x, float y);
+    void renderHud();
 
 public:
     //Constructors/Destructors
