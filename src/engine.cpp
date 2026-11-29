@@ -79,6 +79,20 @@ void Engine::enterCurrentSlide()
     this->slides[this->currentSlide]->enter(sf::Vector2f(this->window.getSize()), this->rng);
 }
 
+// The window can change size while running, even in full screen: GNOME with fractional scaling
+// switches the screen to the panel's own resolution a few seconds after a full screen window appears.
+void Engine::fitToWindow()
+{
+    sf::Vector2f size(this->window.getSize());
+    if (size == this->window.getView().getSize())
+        return;
+
+    // NOTE: SFML keeps the old view and stretches it over the new size. Slides and text are laid out
+    //       in window pixels, so the view has to follow the window and the slide is laid out again.
+    this->window.setView(sf::View(sf::FloatRect(0.f, 0.f, size.x, size.y)));
+    this->enterCurrentSlide();
+}
+
 void Engine::updateSFMLEvents()
 {
     sf::Event event;
@@ -97,6 +111,9 @@ void Engine::updateSFMLEvents()
             break;
         case sf::Event::Closed:
             this->window.close();
+            continue;
+        case sf::Event::Resized:
+            this->fitToWindow();
             continue;
         default:
             break;

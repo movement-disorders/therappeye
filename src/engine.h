@@ -30,6 +30,7 @@ private:
     void initFont();
 
     void enterCurrentSlide();
+    void fitToWindow();
     void renderText(const std::string& text, float x, float y);
     void renderHud();
 

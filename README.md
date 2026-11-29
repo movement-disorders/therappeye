@@ -57,7 +57,7 @@ Each slide shows its name, what to do and the keys it reacts to in small grey te
 
 The tiles slide keeps count of hits, missed green tiles and wrong (magenta) picks, and adjusts to the player: three hits in a row raise the level, which makes tiles fall faster and appear more often, and a missed green tile or a wrong pick lowers it.
 
-Every slide starts over, with its options back to the defaults, each time you reach it.
+Every slide starts over, with its options back to the defaults, each time you reach it. The slide being shown also starts over if the window changes size. GNOME with fractional scaling does that once, with a flicker, a few seconds after the app opens, when it switches the screen to its own resolution.
 
 ## Prerequisites
 
