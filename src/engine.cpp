@@ -30,6 +30,8 @@ void Engine::initSlides()
     this->slides.push_back(std::make_unique<SideToSideCircleAnimationSlide>());
     this->slides.push_back(std::make_unique<RandomSpotWithLineAnimationSlide>());
     this->slides.push_back(std::make_unique<CountTilesAnimationSlide>());
+    this->slides.push_back(std::make_unique<PursuitPathAnimationSlide>());
+    this->slides.push_back(std::make_unique<PacedSaccadeAnimationSlide>());
 }
 
 void Engine::initWindow()

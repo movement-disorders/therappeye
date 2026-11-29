@@ -100,25 +100,121 @@ private:
 // The idea for this Animation comes from Suraj Sharma playlist on SFML (the library we're using).
 // Please check it out at https://www.youtube.com/playlist?list=PL6xSOsbVA1eb_QqMTTcql_3PdOiE928up
 //
+// Green tiles are to be picked, magenta ones are to be left alone. The pace follows the player:
+// three picks in a row raise the level, a green tile reaching the bottom or a magenta pick lowers it.
 class CountTilesAnimationSlide : public Slide {
 public:
-    std::string title() const override { return "Tiles: click the falling tiles"; }
+    struct Tile {
+        sf::RectangleShape shape;
+        bool target;
+    };
+
+    static constexpr int MIN_LEVEL = 1;
+    static constexpr int MAX_LEVEL = 10;
+
+    std::string title() const override { return "Tiles: pick the green tiles, leave the magenta ones"; }
+    std::string controls() const override { return "H: pick by click / by hover"; }
+    std::string status() const override;
+
     void handleEvent(const sf::Event& event) override;
     void update(float dt) override;
     void draw(sf::RenderTarget& target) const override;
 
-    const std::vector<sf::RectangleShape>& activeTiles() const { return this->tiles; }
+    const std::vector<Tile>& activeTiles() const { return this->tiles; }
+    int hits() const { return this->hitCount; }
+    int missed() const { return this->missedCount; }
+    int wrong() const { return this->wrongCount; }
+    int level() const { return this->speedLevel; }
+    bool pickingByHover() const { return this->hover; }
 
 protected:
     void onEnter() override;
 
 private:
-    std::vector<sf::RectangleShape> tiles;
-    float spawnInterval = 10.f / 60.f;
+    std::vector<Tile> tiles;
     float sinceSpawn = 0.f;
     std::size_t maxTiles = 10;
 
+    int hitCount = 0;
+    int missedCount = 0;
+    int wrongCount = 0;
+    int streak = 0;
+    int speedLevel = MIN_LEVEL;
+
+    bool hover = false;
+    bool pointerKnown = false;
+    sf::Vector2f pointer;
+
+    float spawnInterval() const;
+    float fallSpeed() const;
+
     void spawnTile();
+    void pickAt(sf::Vector2f point);
+    void recordSuccess();
+    void recordFailure();
+};
+
+// Smooth pursuit along paths other than a straight horizontal sweep.
+// The motion is sinusoidal, so the dot slows down where it turns instead of bouncing.
+class PursuitPathAnimationSlide : public Slide {
+public:
+    enum class Path { Vertical, Diagonal, Circle, FigureEight };
+
+    std::string title() const override { return "Pursuit paths: follow the dot with your eyes"; }
+    std::string controls() const override { return "Space: change path   Up/Down: faster/slower"; }
+    std::string status() const override;
+
+    void handleEvent(const sf::Event& event) override;
+    void update(float dt) override;
+    void draw(sf::RenderTarget& target) const override;
+
+    sf::FloatRect targetBounds() const { return this->circle.getGlobalBounds(); }
+    Path path() const { return this->current; }
+    float lapSeconds() const;
+
+protected:
+    void onEnter() override;
+
+private:
+    sf::CircleShape circle;
+    Path current = Path::Vertical;
+    std::size_t speedIndex = 0;
+    float phase = 0.f;
+
+    void placeTarget();
+};
+
+// Two fixed targets that take turns being lit at a steady tempo, like looking
+// back and forth to a metronome.
+class PacedSaccadeAnimationSlide : public Slide {
+public:
+    static constexpr int MIN_TEMPO = 20;
+    static constexpr int MAX_TEMPO = 120;
+
+    std::string title() const override { return "Paced jumps: look at the filled dot each time it switches"; }
+    std::string controls() const override { return "Space: horizontal/vertical   Up/Down: faster/slower"; }
+    std::string status() const override;
+
+    void handleEvent(const sf::Event& event) override;
+    void update(float dt) override;
+    void draw(sf::RenderTarget& target) const override;
+
+    sf::FloatRect targetBounds(int index) const { return this->targets[index].getGlobalBounds(); }
+    int activeTarget() const { return this->active; }
+    int jumpsPerMinute() const { return this->tempo; }
+    bool isVertical() const { return this->vertical; }
+
+protected:
+    void onEnter() override;
+
+private:
+    sf::CircleShape targets[2];
+    int active = 0;
+    int tempo = 60;
+    bool vertical = false;
+    float sinceSwitch = 0.f;
+
+    void placeTargets();
 };
 
 #endif

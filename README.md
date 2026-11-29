@@ -43,6 +43,21 @@ Build the project (see below) and run `./build/therappeye`. It opens full screen
 
 Each slide shows its name, what to do and the keys it reacts to in small grey text. No font is bundled: the first one found among the usual system locations (DejaVu Sans or Liberation Sans on Linux, Arial or Helvetica on macOS) is used. If none is found the exercises still run, without text. To pick a font yourself, set `THERAPPEYE_FONT` to the path of a `.ttf` file, e.g. `THERAPPEYE_FONT=/path/to/font.ttf ./build/therappeye`.
 
+## Slides
+
+| # | Slide | What to do | Keys |
+|---|-------|------------|------|
+| 1 | Random spot | Look at the dot each time it jumps, once a second. | |
+| 2 | Side to side | Follow the dot as it sweeps left and right. | |
+| 3 | Random spot with line | Same as the first one, while a vertical line sweeps across the screen. | |
+| 4 | Tiles | Pick the green tiles before they reach the bottom and leave the magenta ones alone. | `H` switches between picking with a click and picking by moving the pointer over a tile. |
+| 5 | Pursuit paths | Follow the dot up and down, along a diagonal, around a circle or around a figure of eight. It slows down where it turns. | `Space` changes the path. `Up` and `Down` make it faster or slower (one lap every 4 to 16 seconds). |
+| 6 | Paced jumps | Two fixed dots take turns being filled at a steady tempo. Look at the filled one. | `Space` switches between side by side and one above the other. `Up` and `Down` change the tempo (20 to 120 jumps per minute). |
+
+The tiles slide keeps count of hits, missed green tiles and wrong (magenta) picks, and adjusts to the player: three hits in a row raise the level, which makes tiles fall faster and appear more often, and a missed green tile or a wrong pick lowers it.
+
+Every slide starts over, with its options back to the defaults, each time you reach it.
+
 ## Prerequisites
 
 * A C++17 compiler.
