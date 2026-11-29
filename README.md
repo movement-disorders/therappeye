@@ -6,16 +6,17 @@ Eye, vision and coordination exercises.
 
 ## Latest Update
 
-the original idea was to get the environment to run a Presentation -> Scenes -> Slides scheme.
+The slides were reworked. The engine now owns the window, keeps the time and passes the input on to the slide being shown, and every slide starts over each time you reach it. Each one shows its name, what to do and its keys on screen.
 
-Looking into the video-series (see "source playlist") we realized there was an opportunity for a new slide sligthly
-based on the series-proposed game.
+The tile game, slightly based on the one proposed in the video-series (see "source playlist"), is finished: green tiles are picked with a mouse click or by moving the pointer over them, magenta ones are left alone, and the pace follows the player. Two exercises are new: pursuit paths and paced jumps. See [Slides](#slides).
 
-In a future version, tracking users eyes with CV, be it up close from a wereable glass or VR device would be great. First release will base on a mouse click, discrete or element-over.
+The project now builds with CMake, which replaces the Makefiles, and the slides have tests that run on every pull request. See [Building](#building) and [Tests](#tests).
+
+In a future version, tracking users eyes with CV, be it up close from a wearable glass or VR device would be great.
 
 > source playlist by Suraj Sharma (https://www.youtube.com/@SurajSharmaFourKnob) available at https://www.youtube.com/playlist?list=PL6xSOsbVA1eb_QqMTTcql_3PdOiE928up
 
-We're ditching the `presentation->scene->slide` infrastructure in favor of integrating an `slide` slice, basing the main loop on what's proposed in the series.
+Before that, the original `presentation->scene->slide` infrastructure was dropped in favor of a single `slide` slice, basing the main loop on what's proposed in the series.
 
 
 ## The Story
@@ -51,7 +52,7 @@ Each slide shows its name, what to do and the keys it reacts to in small grey te
 | 2 | Side to side | Follow the dot as it sweeps left and right. | |
 | 3 | Random spot with line | Same as the first one, while a vertical line sweeps across the screen. | |
 | 4 | Tiles | Pick the green tiles before they reach the bottom and leave the magenta ones alone. | `H` switches between picking with a click and picking by moving the pointer over a tile. |
-| 5 | Pursuit paths | Follow the dot up and down, along a diagonal, around a circle or around a figure of eight. It slows down where it turns. | `Space` changes the path. `Up` and `Down` make it faster or slower (one lap every 4 to 16 seconds). |
+| 5 | Pursuit paths | Follow the dot up and down, along a diagonal, around a circle or around a figure of eight. On the two straight paths it slows down at each end instead of bouncing. | `Space` changes the path. `Up` and `Down` make it faster or slower (one lap every 4 to 16 seconds). |
 | 6 | Paced jumps | Two fixed dots take turns being filled at a steady tempo. Look at the filled one. | `Space` switches between side by side and one above the other. `Up` and `Down` change the tempo (20 to 120 jumps per minute). |
 
 The tiles slide keeps count of hits, missed green tiles and wrong (magenta) picks, and adjusts to the player: three hits in a row raise the level, which makes tiles fall faster and appear more often, and a missed green tile or a wrong pick lowers it.
@@ -66,7 +67,7 @@ Every slide starts over, with its options back to the defaults, each time you re
 
 Ubuntu, Debian:
 
-* `sudo apt-get install cmake libsfml-dev`
+* `sudo apt-get install build-essential cmake libsfml-dev`
 
 macOS with Homebrew (the `sfml` formula is SFML 3, so the versioned one is needed):
 
@@ -86,7 +87,7 @@ The commands are the same on Linux (including `Windows Subsystem for Linux (WSL)
 
 Everything generated lives in the `build` folder. To clean, remove it with `rm -rf build`.
 
-> In VS Code, the default build task and the `Run therappeye` launch configuration do the same.
+> In VS Code, the `build therappeye` task and the `Run therappeye` launch configuration do the same. `Run Build Task` asks which task to run, because the CUDA-LAB one is also marked as a default build task.
 
 > For CUDA-LAB: `nvcc src/main.cu -o cuda-therappeye  -lsfml-graphics -lsfml-window -lsfml-system`. Then `./cuda-therappeye`
 
