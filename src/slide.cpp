@@ -395,14 +395,24 @@ void PacedSaccadeAnimationSlide::onEnter()
     this->active = 0;
     this->tempo = 60;
     this->vertical = false;
+    this->randomTiming = true;
     this->sinceSwitch = 0.f;
+    this->chooseGapFactor();
     this->placeTargets();
 }
 
 std::string PacedSaccadeAnimationSlide::status() const
 {
-    return std::to_string(this->tempo) + " jumps per minute   "
+    return (this->randomTiming ? "About " : "") + std::to_string(this->tempo) + " jumps per minute   "
+         + (this->randomTiming ? "random timing   " : "steady timing   ")
          + (this->vertical ? "vertical" : "horizontal");
+}
+
+void PacedSaccadeAnimationSlide::chooseGapFactor()
+{
+    this->gapFactor = this->randomTiming
+        ? std::uniform_real_distribution<float>(SHORTEST_GAP_FACTOR, LONGEST_GAP_FACTOR)(*this->rng)
+        : 1.f;
 }
 
 void PacedSaccadeAnimationSlide::placeTargets()
@@ -426,6 +436,12 @@ void PacedSaccadeAnimationSlide::handleEvent(const sf::Event& event)
         this->vertical = !this->vertical;
         this->placeTargets();
         break;
+    case sf::Keyboard::R:
+        this->randomTiming = !this->randomTiming;
+        // NOTE: the wait starts again, so time already spent on a longer gap does not cut the next ones short.
+        this->sinceSwitch = 0.f;
+        this->chooseGapFactor();
+        break;
     case sf::Keyboard::Up:
         this->tempo = std::min(this->tempo + 10, MAX_TEMPO);
         break;
@@ -439,12 +455,11 @@ void PacedSaccadeAnimationSlide::handleEvent(const sf::Event& event)
 
 void PacedSaccadeAnimationSlide::update(float dt)
 {
-    float interval = 60.f / this->tempo;
-
     this->sinceSwitch += dt;
-    while (this->sinceSwitch >= interval) {
-        this->sinceSwitch -= interval;
+    while (this->sinceSwitch >= this->gap()) {
+        this->sinceSwitch -= this->gap();
         this->active = 1 - this->active;
+        this->chooseGapFactor();
     }
 }
 

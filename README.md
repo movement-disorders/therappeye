@@ -53,7 +53,7 @@ Each slide shows its name, what to do and the keys it reacts to in small grey te
 | 3 | Random spot with line | Same as the first one, while a vertical line sweeps across the screen. | |
 | 4 | Tiles | Pick the green tiles before they reach the bottom and leave the magenta ones alone. | `H` switches between picking with a click and picking by moving the pointer over a tile. |
 | 5 | Pursuit paths | Follow the dot up and down, along a diagonal, around a circle or around a figure of eight. On the two straight paths it slows down at each end instead of bouncing. | `Space` changes the path. `Up` and `Down` make it faster or slower (one lap every 4 to 16 seconds). |
-| 6 | Paced jumps | Two fixed dots take turns being filled at a steady tempo. Look at the filled one. | `Space` switches between side by side and one above the other. `Up` and `Down` change the tempo (20 to 120 jumps per minute). |
+| 6 | Paced jumps | Two fixed dots take turns being filled. Look at the filled one. The time between jumps varies, so the next jump cannot be anticipated. | `R` switches between random and steady timing. `Space` switches between side by side and one above the other. `Up` and `Down` change the tempo (20 to 120 jumps per minute, which is the average when the timing is random). |
 
 The tiles slide keeps count of hits, missed green tiles and wrong (magenta) picks, and adjusts to the player: three hits in a row raise the level, which makes tiles fall faster and appear more often, and a missed green tile or a wrong pick lowers it.
 

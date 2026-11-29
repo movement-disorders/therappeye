@@ -184,15 +184,21 @@ private:
     void placeTarget();
 };
 
-// Two fixed targets that take turns being lit at a steady tempo, like looking
-// back and forth to a metronome.
+// Two fixed targets that take turns being lit. Both places are known, so with a steady tempo
+// the next jump can be anticipated. By default the time between jumps varies around the tempo,
+// and the steady tempo, like looking back and forth to a metronome, is kept as an option.
 class PacedSaccadeAnimationSlide : public Slide {
 public:
     static constexpr int MIN_TEMPO = 20;
     static constexpr int MAX_TEMPO = 120;
 
+    // With random timing each gap is the tempo's gap times a factor drawn between these two.
+    // They are centred on 1, so the tempo stays the average.
+    static constexpr float SHORTEST_GAP_FACTOR = 0.5f;
+    static constexpr float LONGEST_GAP_FACTOR = 1.5f;
+
     std::string title() const override { return "Paced jumps: look at the filled dot each time it switches"; }
-    std::string controls() const override { return "Space: horizontal/vertical   Up/Down: faster/slower"; }
+    std::string controls() const override { return "Space: horizontal/vertical   R: random/steady timing   Up/Down: faster/slower"; }
     std::string status() const override;
 
     void handleEvent(const sf::Event& event) override;
@@ -203,6 +209,7 @@ public:
     int activeTarget() const { return this->active; }
     int jumpsPerMinute() const { return this->tempo; }
     bool isVertical() const { return this->vertical; }
+    bool hasRandomTiming() const { return this->randomTiming; }
 
 protected:
     void onEnter() override;
@@ -212,8 +219,12 @@ private:
     int active = 0;
     int tempo = 60;
     bool vertical = false;
+    bool randomTiming = true;
+    float gapFactor = 1.f;
     float sinceSwitch = 0.f;
 
+    float gap() const { return 60.f / this->tempo * this->gapFactor; }
+    void chooseGapFactor();
     void placeTargets();
 };
 

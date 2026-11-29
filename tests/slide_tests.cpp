@@ -394,12 +394,62 @@ int countSwitches(PacedSaccadeAnimationSlide& slide, int seconds)
     return switches;
 }
 
+// Seconds between one switch and the next, measured in whole frames.
+std::vector<float> gapsBetweenSwitches(PacedSaccadeAnimationSlide& slide, int seconds)
+{
+    std::vector<float> gaps;
+    int framesSinceSwitch = 0;
+    for (int frame = 0; frame < 60 * seconds; ++frame) {
+        int before = slide.activeTarget();
+        slide.update(FRAME);
+        ++framesSinceSwitch;
+        if (slide.activeTarget() != before) {
+            gaps.push_back(framesSinceSwitch * FRAME);
+            framesSinceSwitch = 0;
+        }
+    }
+    return gaps;
+}
+
+void pacedJumpsCannotBeAnticipatedByDefault()
+{
+    std::mt19937 rng(11);
+    PacedSaccadeAnimationSlide slide;
+    slide.enter(SCREEN, rng);
+
+    CHECK(slide.hasRandomTiming());
+    CHECK(slide.jumpsPerMinute() == 60);
+
+    // At 60 per minute the steady gap is one second.
+    std::vector<float> gaps = gapsBetweenSwitches(slide, 120);
+    float shortest = *std::min_element(gaps.begin(), gaps.end());
+    float longest = *std::max_element(gaps.begin(), gaps.end());
+    CHECK(shortest >= PacedSaccadeAnimationSlide::SHORTEST_GAP_FACTOR - 2.f * FRAME);
+    CHECK(longest <= PacedSaccadeAnimationSlide::LONGEST_GAP_FACTOR + 2.f * FRAME);
+    CHECK(longest - shortest > 0.5f);
+    // The tempo is still the average.
+    CHECK(std::abs(static_cast<int>(gaps.size()) - 120) <= 12);
+
+    slide.handleEvent(press(sf::Keyboard::R));
+    CHECK(!slide.hasRandomTiming());
+    gaps = gapsBetweenSwitches(slide, 30);
+    CHECK(gaps.size() >= 29);
+    for (float gap : gaps) {
+        CHECK(std::abs(gap - 1.f) <= 2.f * FRAME);
+    }
+
+    slide.handleEvent(press(sf::Keyboard::R));
+    CHECK(slide.hasRandomTiming());
+}
+
 void pacedJumpsKeepTheChosenTempo()
 {
     std::mt19937 rng(10);
     PacedSaccadeAnimationSlide slide;
     slide.enter(SCREEN, rng);
+    slide.handleEvent(press(sf::Keyboard::R));
 
+    CHECK(!slide.hasRandomTiming());
     CHECK(slide.jumpsPerMinute() == 60);
     CHECK(std::abs(countSwitches(slide, 30) - 30) <= 1);
 
@@ -434,6 +484,7 @@ void pacedJumpsKeepTheChosenTempo()
     slide.enter(SCREEN, rng);
     CHECK(slide.jumpsPerMinute() == 60);
     CHECK(!slide.isVertical());
+    CHECK(slide.hasRandomTiming());
     CHECK(slide.activeTarget() == 0);
 }
 
@@ -450,6 +501,7 @@ int main()
     tileLevelFollowsThePlayer();
     hoverPicksTilesOnlyWhenSwitchedOn();
     pursuitPathsStayOnScreenAndMoveSmoothly();
+    pacedJumpsCannotBeAnticipatedByDefault();
     pacedJumpsKeepTheChosenTempo();
 
     if (failures > 0) {
